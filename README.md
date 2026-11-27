@@ -1,7 +1,6 @@
 # token-cost-estimator
 
-[![PyPI version](https://img.shields.io/pypi/v/trysac-token-cost-estimator)](https://pypi.org/project/trysac-token-cost-estimator/)
-[![License: MIT](https://img.shields.io/pypi/l/trysac-token-cost-estimator)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![CI](https://github.com/Trysac/u003-token-cost-estimator/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u003-token-cost-estimator/actions/workflows/ci.yml)
 
 Estimate tokens and cost of an LLM request before sending it, from a dated, overridable pricing table with cached-input and cache-write rates, Decimal only
@@ -20,10 +19,12 @@ not modeled.
 
 ## Install
 
+Not published to PyPI yet. Install it from GitHub:
+
 ```sh
-pip install trysac-token-cost-estimator
+pip install "git+https://github.com/Trysac/u003-token-cost-estimator"
 # or
-uv add trysac-token-cost-estimator
+uv add "git+https://github.com/Trysac/u003-token-cost-estimator"
 ```
 
 Requires Python 3.10 or newer. No runtime dependencies.
