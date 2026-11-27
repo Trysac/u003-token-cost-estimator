@@ -8,8 +8,15 @@ Estimate tokens and cost of an LLM request before sending it, from a dated, over
 
 ## Problem
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+Before sending a request to a hosted LLM, a developer often needs to know roughly how many tokens
+it holds and what it will cost, for example to enforce a budget or pick a cheaper model. Today
+that usually means hard-coding per-token prices in application code, using floats for money, and
+forgetting that cached input and cache writes are billed at different rates. This package prices
+a request from a versioned, dated pricing table using `Decimal` only, stamps every estimate with
+the table version and date, and lets you load your own table instead of the bundled one. The
+default token count is a heuristic (about four characters per token) that undercounts CJK text
+and code; long-context tiers, batch discounts, image or audio tokens and per-message overhead are
+not modeled.
 
 ## Install
 
@@ -24,17 +31,55 @@ Requires Python 3.10 or newer. No runtime dependencies.
 ## Usage
 
 ```python
-import token_cost_estimator
+from token_cost_estimator import PricingTable, UnknownModelError, estimate
 
-# normalize() trims surrounding whitespace and lower-cases the text.
-print(token_cost_estimator.normalize("  Hello World "))  # -> "hello world"
+# Your own dated table; prices are per million tokens and never pass through float.
+table = PricingTable.from_json(
+    {
+        "schema": 1,
+        "version": "example-1",
+        "as_of": "2026-11-01",
+        "currency": "USD",
+        "models": [
+            {
+                "provider": "example",
+                "model": "demo-model",
+                "input_per_mtok": "3",
+                "output_per_mtok": "15",
+                "cached_input_per_mtok": "0.30",
+                "context_window": 200000,
+                "source": "https://example.com/pricing",
+            }
+        ],
+    }
+)
 
-# Blank input is rejected explicitly instead of returning an empty string.
+result = estimate(
+    "x" * 4000,  # the default heuristic counts ceil(4000 / 4) = 1000 tokens
+    provider="example",
+    model="demo-model",
+    table=table,
+    expected_output_tokens=500,
+    cached_input_tokens=600,
+)
+print(result.input_tokens)  # 1000
+print(result.input_cost)  # 0.001200
+print(result.cached_cost)  # 0.000180
+print(result.output_cost)  # 0.007500
+print(result.total)  # 0.008880
+print(result.currency)  # USD
+print(result.table_version)  # example-1
+print(result.as_of)  # 2026-11-01
+
 try:
-    token_cost_estimator.normalize("   ")
-except ValueError as exc:
-    print(f"rejected: {exc}")
+    table.get("example", "demo-modl")
+except UnknownModelError as exc:
+    print(exc.code)  # unknown_model
+    print(exc.suggestions[0])  # demo-model
 ```
+
+The bundled table is available as `PricingTable.bundled()`; verify its prices against each row's
+`source` URL before relying on them, or load your own with `PricingTable.load(path)`.
 
 ## Documentation
 
